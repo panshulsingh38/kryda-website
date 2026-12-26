@@ -338,6 +338,272 @@ p:last-child { margin-bottom: 0; }
 .editorial-copy { min-width: 0; }
 .editorial-copy p { color: #DBD8D0; max-width: 50ch; }
 
+.svg-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* Plan Your Game Estimator */
+.pyg-band {
+  background: linear-gradient(180deg, #111318 0%, var(--bg) 100%);
+  border-bottom: 1px solid var(--line);
+}
+.pyg-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 0.85rem 1.5rem;
+  margin-bottom: 1.5rem;
+}
+.pyg-top h2 { margin-bottom: 0; }
+
+.hh-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.55rem 1rem;
+  border-radius: 999px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--soft);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+}
+.hh-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--soft);
+  flex-shrink: 0;
+}
+.hh-live.is-on {
+  color: #FFF4DA;
+  background: rgba(232, 213, 168, 0.14);
+  border-color: var(--gold);
+  box-shadow: 0 0 22px rgba(232, 213, 168, 0.3), 0 0 8px rgba(230, 57, 70, 0.25);
+}
+.hh-live.is-on .hh-dot {
+  background: #E63946;
+  box-shadow: 0 0 10px #E63946;
+  animation: hhPulse 1.4s ease-in-out infinite;
+}
+@keyframes hhPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.32); opacity: 0.7; }
+}
+
+.pyg-games {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+.pyg-game {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 108px;
+  padding: 0.9rem 0.6rem;
+  border-radius: var(--r);
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 0.22s ease, border-color 0.22s ease, background-color 0.22s ease, box-shadow 0.22s ease;
+}
+.pyg-game svg {
+  width: 54px;
+  height: 54px;
+  transition: transform 0.25s ease;
+}
+.pyg-game:hover {
+  border-color: rgba(232, 213, 168, 0.6);
+  transform: translateY(-3px);
+}
+.pyg-game:hover svg { transform: scale(1.08) rotate(-3deg); }
+.pyg-game.active {
+  background: rgba(232, 213, 168, 0.09);
+  border-color: var(--gold);
+  box-shadow: 0 0 20px rgba(232, 213, 168, 0.16);
+}
+.pyg-game.active svg { transform: scale(1.1); }
+
+.pyg-grid {
+  display: grid;
+  gap: 1.25rem;
+  align-items: start;
+}
+.pyg-controls {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: clamp(1.1rem, 3vw, 1.6rem);
+  display: grid;
+  gap: 1.15rem;
+  min-width: 0;
+}
+.pyg-field { display: grid; gap: 0.45rem; min-width: 0; }
+.pyg-field[hidden] { display: none; }
+.pyg-label { font-size: 0.84rem; font-weight: 600; color: #E4E0D8; }
+.pyg-row-2 { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+.pyg-field select {
+  width: 100%;
+  min-height: 46px;
+  padding: 0.6rem 0.9rem;
+  border-radius: var(--r-sm);
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  color: var(--text);
+  font-size: 1rem;
+}
+.pyg-field select:focus { border-color: var(--gold); outline: none; }
+
+.pyg-hours-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+.pyg-stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--bg);
+  overflow: hidden;
+}
+.pyg-stepper button {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--gold);
+  font-size: 1.25rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pyg-stepper button:hover { background: var(--gold-dim); }
+.pyg-stepper span {
+  min-width: 58px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+.pyg-chips { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.pyg-chip {
+  min-height: 44px;
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  color: var(--soft);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pyg-chip:hover { color: var(--text); border-color: var(--gold); }
+.pyg-chip.active { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+
+.pyg-hh-hint {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--soft);
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--line);
+}
+.pyg-hh-hint strong { color: var(--gold); }
+
+.pyg-summary {
+  background: var(--surface);
+  border: 1px solid rgba(232, 213, 168, 0.38);
+  border-radius: var(--r);
+  padding: clamp(1.25rem, 3.5vw, 1.75rem);
+  display: grid;
+  gap: 0.7rem;
+  min-width: 0;
+}
+.pyg-est-label {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.pyg-price-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.65rem;
+}
+.pyg-price {
+  font-family: var(--font-display);
+  font-size: clamp(2.6rem, 7vw, 3.8rem);
+  line-height: 1;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.pyg-reg { font-size: 1.15rem; color: var(--soft); }
+.pyg-save {
+  margin: 0;
+  display: inline-block;
+  width: fit-content;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--gold);
+  background: var(--gold-dim);
+  border: 1px solid rgba(232, 213, 168, 0.38);
+  border-radius: 6px;
+  padding: 0.2rem 0.6rem;
+}
+.pyg-save[hidden] { display: none; }
+
+.pyg-best {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--r-sm);
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.pyg-best-kicker {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--soft);
+}
+.pyg-best strong { font-size: 1rem; color: var(--text); }
+.pyg-option-meta { font-size: 0.82rem; color: var(--gold); }
+
+.pyg-breakdown {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.86rem;
+  color: #D5D2CA;
+}
+.pyg-breakdown li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid var(--line);
+}
+.pyg-breakdown li:last-child { border-bottom: 0; }
+
+.pyg-disclaimer {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--soft);
+}
+.pyg-actions { display: grid; gap: 0.55rem; margin-top: 0.25rem; }
+
 /* What's On Now (Live Offers Strip) */
 .whats-on {
   background: var(--surface);
@@ -857,6 +1123,8 @@ p:last-child { margin-bottom: 0; }
 
 /* Breakpoints */
 @media (min-width: 560px) {
+  .pyg-games { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .pyg-row-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .field-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .triptych { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .triptych figure { aspect-ratio: 3 / 4; }
@@ -878,6 +1146,7 @@ p:last-child { margin-bottom: 0; }
 }
 
 @media (min-width: 960px) {
+  .pyg-grid { grid-template-columns: 1.15fr 0.85fr; gap: 1.75rem; }
   .nav-desktop { display: flex; }
   .btn-nav { display: inline-flex; }
   .menu-btn { display: none; }

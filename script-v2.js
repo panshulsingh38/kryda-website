@@ -1,4 +1,429 @@
 // ============================================================================
+// PLAN YOUR GAME — INTERACTIVE PRICE ESTIMATOR (Pure functions + IST clock)
+// Uses the exact verified site prices & Happy Hour rules.
+// ============================================================================
+const PYG_CATALOG = {
+  badminton: {
+    label: 'Badminton',
+    types: [
+      { id: 'court', label: 'Indoor Court', regularHr: 400, launchHr: 350, hhEligible: true, packs: [
+        { hours: 3, price: 1000, validity: 'same booking', label: '3h Launch Pack' },
+        { hours: 5, price: 1500, validity: 'valid 7 days', label: '5h Pack' },
+        { hours: 10, price: 3000, validity: 'valid 7 days', label: '10h Pack' },
+      ]},
+    ],
+  },
+  pickleball: {
+    label: 'Pickleball',
+    types: [
+      { id: 'court', label: 'Outdoor Court', regularHr: 500, launchHr: 400, hhEligible: true, packs: [
+        { hours: 3, price: 1100, validity: 'same booking', label: '3h Launch Pack' },
+        { hours: 5, price: 1750, validity: 'valid 7 days', label: '5h Pack' },
+        { hours: 10, price: 3000, validity: 'valid 7 days', label: '10h Pack' },
+      ]},
+    ],
+  },
+  snooker: {
+    label: 'Snooker',
+    types: [
+      { id: 'english', label: 'English', regularHr: 200, launchHr: 200, hhEligible: false, packs: [
+        { hours: 10, price: 1700, validity: 'valid 7 days', label: 'English 10h Pack' },
+        { hours: 20, price: 3200, validity: 'valid 15 days', label: 'English 20h Pack' },
+        { hours: 30, price: 4500, validity: 'valid 25 days', label: 'English 30h Pack' },
+      ]},
+      { id: 'semi', label: 'Semi-English', regularHr: 150, launchHr: 150, hhEligible: true, packs: [
+        { hours: 10, price: 1300, validity: 'valid 7 days', label: 'Semi-English 10h Pack' },
+        { hours: 20, price: 2400, validity: 'valid 15 days', label: 'Semi-English 20h Pack' },
+        { hours: 30, price: 3300, validity: 'valid 25 days', label: 'Semi-English 30h Pack' },
+      ]},
+      { id: 'french', label: 'French', regularHr: 150, launchHr: 150, hhEligible: true, packs: [] },
+    ],
+  },
+  gaming: {
+    label: 'Gaming',
+    types: [
+      { id: 'ps5', label: 'PS5', regularHr: 150, launchHr: 150, hhEligible: true, extraCtrlHr: 50, packs: [
+        { hours: 10, price: 1200, validity: 'valid 7 days', label: 'PS5 10h Pack' },
+        { hours: 20, price: 2200, validity: 'valid 15 days', label: 'PS5 20h Pack' },
+        { hours: 30, price: 3000, validity: 'valid 30 days', label: 'PS5 30h Pack' },
+      ]},
+      { id: 'racing', label: 'Racing Sim', regularHr: 250, launchHr: 250, hhEligible: false, packs: [] },
+      { id: 'vr', label: 'VR', regularHr: 250, launchHr: 250, hhEligible: false, packs: [] },
+    ],
+  },
+};
+
+function getISTParts(date = new Date()) {
+  const utcMs = date.getTime() + date.getTimezoneOffset() * 60000;
+  const ist = new Date(utcMs + 330 * 60000); // UTC+05:30
+  return {
+    day: ist.getDay(), // 0=Sun..6=Sat
+    hour: ist.getHours(),
+    minute: ist.getMinutes(),
+    second: ist.getSeconds(),
+    istDate: ist,
+  };
+}
+
+function getHappyHourStatus(date = new Date()) {
+  const { day, hour, minute, second } = getISTParts(date);
+  const secsNow = hour * 3600 + minute * 60 + second;
+  const isWeekday = day >= 1 && day <= 5;
+  const startSec = 11 * 3600;
+  const endSec = 16 * 3600;
+
+  if (isWeekday && secsNow >= startSec && secsNow < endSec) {
+    return { isOn: true, secondsLeft: endSec - secsNow };
+  }
+
+  // Compute seconds until next weekday 11:00 AM IST
+  let daysAhead = 0;
+  if (isWeekday && secsNow < startSec) {
+    daysAhead = 0;
+  } else {
+    daysAhead = 1;
+    while (true) {
+      const nextDay = (day + daysAhead) % 7;
+      if (nextDay >= 1 && nextDay <= 5) break;
+      daysAhead++;
+    }
+  }
+  const secondsUntil = daysAhead * 86400 + (startSec - secsNow);
+  return { isOn: false, secondsUntil };
+}
+
+function formatCountdown(totalSecs) {
+  const s = Math.max(0, Math.floor(totalSecs));
+  const d = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  if (d > 0) return `${d}d ${h}h ${m}m`;
+  return `${h}h ${String(m).padStart(2, '0')}m ${String(sec).padStart(2, '0')}s`;
+}
+
+// Compute cheapest option for given game, type, hours, day (0-6), startHour (6-23), extraControllers
+function computeGameEstimate({ game, typeId, hours, day, startHour, extraControllers = 0 }) {
+  const cat = PYG_CATALOG[game] || PYG_CATALOG.badminton;
+  const t = cat.types.find(x => x.id === typeId) || cat.types[0];
+  const H = Math.max(1, Math.min(10, Number(hours) || 1));
+  const extra = (game === 'gaming' && t.id === 'ps5') ? Math.max(0, Math.min(3, Number(extraControllers) || 0)) : 0;
+  const ctrlTotal = extra * (t.extraCtrlHr || 0) * H;
+
+  const isWeekday = day >= 1 && day <= 5;
+  const hhOverlapHrs = (isWeekday && t.hhEligible)
+    ? Math.max(0, Math.min(startHour + H, 16) - Math.max(startHour, 11))
+    : 0;
+  const freeHrs = Math.floor(hhOverlapHrs / 3); // Play 2, get 1 free
+  const billableHrs = H - freeHrs;
+
+  const regularBase = H * t.regularHr;
+  const regularTotal = regularBase + ctrlTotal;
+
+  // Option 1: Hourly launch rate (with Happy Hour free hours if applicable)
+  const candidates = [{
+    total: billableHrs * t.launchHr + ctrlTotal,
+    name: freeHrs > 0
+      ? `Happy Hour (${billableHrs}h paid + ${freeHrs}h free)`
+      : (t.launchHr < t.regularHr ? 'Launch hourly rate' : 'Standard hourly rate'),
+    meta: freeHrs > 0 ? 'Mon–Fri, 11 AM–4 PM · Play 2 get 1 free' : `${H}h × ₹${t.launchHr.toLocaleString('en-IN')}`,
+    breakdown: [
+      { label: `${cat.label} (${t.label}) · ${H}h`, value: `₹${(billableHrs * t.launchHr).toLocaleString('en-IN')}` },
+      ...(freeHrs > 0 ? [{ label: `Happy Hour free time (${freeHrs}h)`, value: 'FREE' }] : []),
+    ],
+  }];
+
+  // Option 2: Single pack that covers all H hours (or billableHrs if HH saves more)
+  t.packs.forEach(p => {
+    if (p.hours >= H) {
+      const extraLeft = p.hours - H;
+      candidates.push({
+        total: p.price + ctrlTotal,
+        name: `${p.label}`,
+        meta: extraLeft > 0 ? `${p.validity} · includes ${extraLeft}h left to use` : `${p.validity}`,
+        breakdown: [
+          { label: `${p.label} (${p.validity})`, value: `₹${p.price.toLocaleString('en-IN')}` },
+          ...(extraLeft > 0 ? [{ label: 'Credit remaining after this game', value: `${extraLeft}h` }] : []),
+        ],
+      });
+    } else {
+      // Pack + remaining hours at launch hourly rate (no HH stacking on pack)
+      const rem = H - p.hours;
+      const combo = p.price + rem * t.launchHr;
+      candidates.push({
+        total: combo + ctrlTotal,
+        name: `${p.label} + ${rem}h`,
+        meta: `${p.validity} + ${rem}h × ₹${t.launchHr.toLocaleString('en-IN')}`,
+        breakdown: [
+          { label: `${p.label} (${p.validity})`, value: `₹${p.price.toLocaleString('en-IN')}` },
+          { label: `Extra ${rem}h at ₹${t.launchHr}/hr`, value: `₹${(rem * t.launchHr).toLocaleString('en-IN')}` },
+        ],
+      });
+    }
+  });
+
+  // Pick strictly cheapest option (on tie, prefer simpler non-overage option)
+  candidates.sort((a, b) => a.total - b.total);
+  const best = candidates[0];
+  if (extra > 0) {
+    best.breakdown.push({ label: `Extra controller × ${extra} (${H}h)`, value: `₹${ctrlTotal.toLocaleString('en-IN')}` });
+  }
+
+  return {
+    game: cat.label,
+    type: t.label,
+    hours: H,
+    day,
+    startHour,
+    extraControllers: extra,
+    hhEligible: t.hhEligible,
+    hhOverlapHrs,
+    freeHrs,
+    regularTotal,
+    total: best.total,
+    savings: Math.max(0, regularTotal - best.total),
+    optionName: best.name,
+    optionMeta: best.meta,
+    breakdown: best.breakdown,
+  };
+}
+
+function initPlanYourGame() {
+  const section = document.getElementById('plan-your-game');
+  if (!section) return;
+
+  const gameBtns = section.querySelectorAll('[data-pyg-game]');
+  const typeWrap = document.getElementById('pyg-type-wrap');
+  const typeLabel = document.getElementById('pyg-type-label');
+  const typeChips = document.getElementById('pyg-type-chips');
+  const ctrlWrap = document.getElementById('pyg-ctrl-wrap');
+  const ctrlVal = document.getElementById('pyg-extra-ctrl');
+  const hrVal = document.getElementById('pyg-hours-val');
+  const daySel = document.getElementById('pyg-day');
+  const timeSel = document.getElementById('pyg-time');
+  const hhHint = document.getElementById('pyg-hh-hint');
+  const totalEl = document.getElementById('pyg-total');
+  const regEl = document.getElementById('pyg-reg');
+  const saveEl = document.getElementById('pyg-save');
+  const optName = document.getElementById('pyg-option-name');
+  const optMeta = document.getElementById('pyg-option-meta');
+  const breakdownEl = document.getElementById('pyg-breakdown');
+  const bookBtn = document.getElementById('pyg-book-btn');
+  const shareBtn = document.getElementById('pyg-share-btn');
+  const hhLive = document.getElementById('hh-live');
+  const hhLiveText = document.getElementById('hh-live-text');
+
+  // Populate hours 6 AM .. 11 PM
+  const fmtHour = h => {
+    const suffix = h >= 12 ? 'PM' : 'AM';
+    const hr12 = h % 12 || 12;
+    return `${hr12}:00 ${suffix}`;
+  };
+  for (let h = 6; h <= 22; h++) {
+    const opt = document.createElement('option');
+    opt.value = String(h);
+    opt.textContent = fmtHour(h);
+    timeSel.appendChild(opt);
+  }
+
+  // Default day & start hour to current IST
+  const ist = getISTParts();
+  daySel.value = String(ist.day);
+  const defHr = Math.min(22, Math.max(6, ist.hour));
+  timeSel.value = String(defHr);
+
+  const state = {
+    game: 'badminton',
+    typeId: 'court',
+    hours: 2,
+    extraControllers: 0,
+  };
+
+  let displayedTotal = 0;
+  let animRaf = null;
+  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function animateTotal(target) {
+    if (animRaf) cancelAnimationFrame(animRaf);
+    if (reducedMotion || displayedTotal === 0) {
+      displayedTotal = target;
+      totalEl.textContent = `₹${target.toLocaleString('en-IN')}`;
+      return;
+    }
+    const start = displayedTotal;
+    const diff = target - start;
+    const t0 = performance.now();
+    const dur = 360;
+    function step(now) {
+      const p = Math.min(1, (now - t0) / dur);
+      const eased = 1 - Math.pow(1 - p, 3);
+      const val = Math.round(start + diff * eased);
+      totalEl.textContent = `₹${val.toLocaleString('en-IN')}`;
+      if (p < 1) animRaf = requestAnimationFrame(step);
+      else displayedTotal = target;
+    }
+    animRaf = requestAnimationFrame(step);
+  }
+
+  function renderTypeChips() {
+    const cat = PYG_CATALOG[state.game];
+    if (cat.types.length <= 1) {
+      typeWrap.hidden = true;
+      state.typeId = cat.types[0].id;
+    } else {
+      typeWrap.hidden = false;
+      typeLabel.textContent = state.game === 'snooker' ? 'Table type' : 'Console / setup';
+      typeChips.innerHTML = cat.types.map(t =>
+        `<button class="pyg-chip${t.id === state.typeId ? ' active' : ''}" type="button" data-pyg-type="${t.id}">${escapeHtml(t.label)}</button>`
+      ).join('');
+      typeChips.querySelectorAll('[data-pyg-type]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.typeId = btn.getAttribute('data-pyg-type');
+          if (state.typeId !== 'ps5') state.extraControllers = 0;
+          renderTypeChips();
+          update();
+        });
+      });
+    }
+    ctrlWrap.hidden = !(state.game === 'gaming' && state.typeId === 'ps5');
+  }
+
+  function update() {
+    hrVal.textContent = state.hours === 1 ? '1 hr' : `${state.hours} hrs`;
+    ctrlVal.textContent = String(state.extraControllers);
+    section.querySelectorAll('[data-pyg-hr]').forEach(b => {
+      b.classList.toggle('active', Number(b.dataset.pygHr) === state.hours);
+    });
+
+    const est = computeGameEstimate({
+      game: state.game,
+      typeId: state.typeId,
+      hours: state.hours,
+      day: Number(daySel.value),
+      startHour: Number(timeSel.value),
+      extraControllers: state.extraControllers,
+    });
+
+    animateTotal(est.total);
+    if (est.savings > 0) {
+      regEl.textContent = `₹${est.regularTotal.toLocaleString('en-IN')}`;
+      regEl.hidden = false;
+      saveEl.textContent = `You save ₹${est.savings.toLocaleString('en-IN')}`;
+      saveEl.hidden = false;
+    } else {
+      regEl.hidden = true;
+      saveEl.hidden = true;
+    }
+
+    optName.textContent = est.optionName;
+    optMeta.textContent = est.optionMeta;
+    breakdownEl.innerHTML = est.breakdown.map(b =>
+      `<li><span>${escapeHtml(b.label)}</span><strong>${escapeHtml(b.value)}</strong></li>`
+    ).join('');
+
+    // Happy Hour hint
+    const dayName = daySel.options[daySel.selectedIndex].text;
+    const isWeekday = est.day >= 1 && est.day <= 5;
+    if (!est.hhEligible) {
+      hhHint.innerHTML = `Note: Happy Hours (Mon–Fri, 11 AM–4 PM) do not apply to <strong>${escapeHtml(est.type)}</strong>.`;
+    } else if (est.freeHrs > 0) {
+      hhHint.innerHTML = `<strong>Happy Hour applied:</strong> ${est.freeHrs} hr free on ${dayName} (${fmtHour(est.startHour)}).`;
+    } else if (isWeekday && est.hhOverlapHrs >= 2) {
+      hhHint.innerHTML = `Tip: Add <strong>1 more hour</strong> during 11 AM–4 PM to get it free (play 2, get 1 free).`;
+    } else {
+      hhHint.innerHTML = `Happy Hours: <strong>Mon–Fri, 11 AM–4 PM</strong> — play 2 hours, get 1 free on Badminton, Pickleball, PS5, Semi-English &amp; French snooker.`;
+    }
+
+    // Update GameBiller Book button slot
+    if (bookBtn) {
+      bookBtn.setAttribute('data-book-slot', state.game);
+      const url = (typeof GAMEBILLER_LINKS !== 'undefined' ? (GAMEBILLER_LINKS[state.game] || '') : '').trim();
+      if (/^https?:\/\//i.test(url)) {
+        bookBtn.href = url;
+        bookBtn.hidden = false;
+      } else {
+        bookBtn.hidden = true;
+      }
+    }
+
+    // WhatsApp Share with friends
+    const typeLine = est.game === est.type || state.game === 'badminton' || state.game === 'pickleball'
+      ? est.game
+      : `${est.game} (${est.type})`;
+    const shareText = [
+      `Hey! Let's play at KRYDA Arena, Badangpet:`,
+      `• Game: ${typeLine}`,
+      `• Duration: ${est.hours} hr${est.hours > 1 ? 's' : ''}${est.extraControllers ? ` (+${est.extraControllers} extra controller)` : ''}`,
+      `• When: ${dayName} around ${fmtHour(est.startHour)} IST`,
+      `• Best option: ${est.optionName}${est.optionMeta ? ` (${est.optionMeta})` : ''}`,
+      `• Estimated total: ₹${est.total.toLocaleString('en-IN')}${est.savings > 0 ? ` (saving ₹${est.savings.toLocaleString('en-IN')})` : ''}`,
+      `Estimate only — let's confirm the slot before heading out!`
+    ].join('\n');
+    shareBtn.href = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+  }
+
+  // Events
+  gameBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.game = btn.getAttribute('data-pyg-game');
+      state.typeId = PYG_CATALOG[state.game].types[0].id;
+      state.extraControllers = 0;
+      gameBtns.forEach(b => {
+        const active = b === btn;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-checked', String(active));
+      });
+      renderTypeChips();
+      update();
+    });
+  });
+
+  document.getElementById('pyg-hr-minus').addEventListener('click', () => {
+    state.hours = Math.max(1, state.hours - 1);
+    update();
+  });
+  document.getElementById('pyg-hr-plus').addEventListener('click', () => {
+    state.hours = Math.min(10, state.hours + 1);
+    update();
+  });
+  section.querySelectorAll('[data-pyg-hr]').forEach(b => {
+    b.addEventListener('click', () => {
+      state.hours = Number(b.dataset.pygHr);
+      update();
+    });
+  });
+  document.getElementById('pyg-ctrl-minus').addEventListener('click', () => {
+    state.extraControllers = Math.max(0, state.extraControllers - 1);
+    update();
+  });
+  document.getElementById('pyg-ctrl-plus').addEventListener('click', () => {
+    state.extraControllers = Math.min(3, state.extraControllers + 1);
+    update();
+  });
+  daySel.addEventListener('change', update);
+  timeSel.addEventListener('change', update);
+
+  // Live IST Happy Hour countdown
+  function tickHappyHour() {
+    const st = getHappyHourStatus();
+    if (st.isOn) {
+      hhLive.classList.add('is-on');
+      hhLiveText.textContent = `Happy Hour is ON · Ends in ${formatCountdown(st.secondsLeft)}`;
+    } else {
+      hhLive.classList.remove('is-on');
+      hhLiveText.textContent = `Next Happy Hour (Mon–Fri, 11 AM–4 PM) in ${formatCountdown(st.secondsUntil)}`;
+    }
+  }
+  tickHappyHour();
+  setInterval(tickHappyHour, 1000);
+
+  renderTypeChips();
+  update();
+}
+
+// (initPlanYourGame is invoked below after GAMEBILLER_LINKS and escapeHtml are initialized)
+
+// ============================================================================
 // GAMEBILLER BOOKING LINKS
 // Paste your public GameBiller URL(s) below.
 // Any slot left empty ('') automatically hides "Book Now" and keeps WhatsApp "Enquire" only.
@@ -333,6 +758,7 @@ async function hydrateFromSheets() {
 }
 
 hydrateFromSheets();
+initPlanYourGame();
 
 // 16 real venue photos ONLY (poster/banner artwork excluded: 04_kryda_info_banner, 10_badminton_smash_easel, 11_gym_reps_poster)
 const PHOTOS = [
