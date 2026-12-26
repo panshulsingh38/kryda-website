@@ -1,0 +1,7 @@
+section,coach_name,credentials,schedule,item,note,regular_price,offer_price,badge,active
+badminton,Dr. M. Shafee,"NIS certified · 25 years experience","Ages 5–19 · Women's sessions",Monthly coaching,,3500,3000,Launch offer,yes
+badminton,Dr. M. Shafee,"NIS certified · 25 years experience","Ages 5–19 · Women's sessions",Advanced personal,with shuttles,,15000,,yes
+badminton,Dr. M. Shafee,"NIS certified · 25 years experience","Ages 5–19 · Women's sessions",Advanced personal,without shuttles,,8000,,yes
+skating,Coach G Akash,"Former national team captain","Daily 5–6 PM",First 5 registrations,,2500,2000,Launch offer,yes
+skating,Coach G Akash,"Former national team captain","Daily 5–6 PM",Next 10 registrations,,2500,2200,Launch offer,yes
+skating,Coach G Akash,"Former national team captain","Daily 5–6 PM",Regular fee,,,2500,,yes

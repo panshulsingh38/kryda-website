@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Owner Guide — Editing Prices &amp; Offers on Google Sheets</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 1.25rem;
+      background: #0E0F12;
+      color: #F5F2EB;
+      font-family: 'Inter', system-ui, sans-serif;
+      line-height: 1.55;
+      font-size: 16px;
+    }
+    .page {
+      max-width: 680px;
+      margin: 0 auto;
+      background: #14161B;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 14px;
+      padding: 1.5rem 1.25rem 1.75rem;
+    }
+    .kicker {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #E8D5A8;
+      margin: 0 0 0.3rem;
+    }
+    h1 {
+      font-family: 'Oswald', system-ui, sans-serif;
+      text-transform: uppercase;
+      font-size: 1.85rem;
+      line-height: 1.08;
+      margin: 0 0 0.5rem;
+    }
+    .lead { color: #C9CBD3; margin: 0 0 1.25rem; font-size: 0.96rem; }
+    h2 {
+      font-family: 'Oswald', system-ui, sans-serif;
+      text-transform: uppercase;
+      font-size: 1.15rem;
+      color: #E8D5A8;
+      margin: 1.35rem 0 0.55rem;
+      padding-top: 1rem;
+      border-top: 1px solid rgba(255,255,255,0.1);
+    }
+    ol, ul { padding-left: 1.25rem; margin: 0.3rem 0 0.75rem; }
+    li { margin-bottom: 0.45rem; font-size: 0.94rem; color: #E7E3DA; }
+    code {
+      background: rgba(232,213,168,0.12);
+      color: #E8D5A8;
+      padding: 0.1rem 0.35rem;
+      border-radius: 4px;
+      font-size: 0.88em;
+    }
+    .tabs {
+      display: grid;
+      gap: 0.55rem;
+      margin-top: 0.5rem;
+    }
+    .tab-box {
+      background: #0E0F12;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      padding: 0.7rem 0.85rem;
+      font-size: 0.9rem;
+    }
+    .tab-box > strong { color: #E8D5A8; display: block; margin-bottom: 0.15rem; }
+    .warn {
+      margin-top: 1.1rem;
+      padding: 0.8rem 0.95rem;
+      border-radius: 8px;
+      background: rgba(255, 122, 47, 0.12);
+      border: 1px solid rgba(255, 122, 47, 0.45);
+      font-size: 0.9rem;
+      color: #F5F2EB;
+    }
+    .warn strong { color: #FF9A5C; }
+    .foot {
+      margin-top: 1.25rem;
+      padding-top: 0.85rem;
+      border-top: 1px solid rgba(255,255,255,0.1);
+      font-size: 0.84rem;
+      color: #A8ABB5;
+    }
+    @media print {
+      body { background: #fff; color: #111; padding: 0; }
+      .page { background: #fff; border: 0; padding: 0.5rem; max-width: none; }
+      .kicker, h2, .tab-box strong { color: #222; }
+      li, .lead, .foot { color: #333; }
+      .tab-box, .warn { background: #f6f6f6; border-color: #ccc; color: #111; }
+      .warn strong { color: #9a3412; }
+      code { background: #eee; color: #111; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <p class="kicker">KRYDA Arena &amp; FT360 &middot; Owner Quick Guide</p>
+    <h1>Edit Prices &amp; Offers From Your Phone</h1>
+    <p class="lead">Change any rate, announcement, or coaching batch in Google Sheets. Your website updates on refresh &mdash; no coding needed.</p>
+
+    <h2>Your 3 Sheet Tabs</h2>
+    <div class="tabs">
+      <div class="tab-box">
+        <strong>1. prices</strong>
+        Court hours, memberships, Snooker, Gaming, and Gym prices. Change numbers in <code>regular_price</code> or <code>offer_price</code>. Set <code>active</code> to <code>no</code> to hide a row.
+      </div>
+      <div class="tab-box">
+        <strong>2. offers</strong>
+        Appears in the <strong>&ldquo;What&rsquo;s on now&rdquo;</strong> strip near the top of the page. Fill <code>start_date</code> and <code>end_date</code> as <code>YYYY-MM-DD</code> (e.g. <code>2027-01-31</code>). Past offers hide automatically!
+      </div>
+      <div class="tab-box">
+        <strong>3. coaching</strong>
+        Dr. M. Shafee badminton batches and Coach G Akash skating fees, times, and early-registration offers.
+      </div>
+    </div>
+
+    <h2>Everyday Edits (Google Sheets App)</h2>
+    <ol>
+      <li>Open your <strong>KRYDA Website Sheet</strong> in the Google Sheets app on your phone.</li>
+      <li>Tap the tab you want (<code>prices</code>, <code>offers</code>, or <code>coaching</code>).</li>
+      <li>Tap a cell, edit the text or number, and tap the blue tick to save.</li>
+      <li>Wait ~1&ndash;5 minutes, then refresh the website &mdash; changes appear automatically.</li>
+      <li>If you ever leave the Sheet offline or break a column, the site falls back safely to the built-in backup prices.</li>
+    </ol>
+
+    <h2>One-Time Setup (Do This Once on a Laptop or Browser)</h2>
+    <ol>
+      <li>Create a Google Sheet with 3 tabs named <code>prices</code>, <code>offers</code>, and <code>coaching</code> (import the 3 starter CSV files from <code>sheet-templates/</code>).</li>
+      <li>Go to <strong>File &rarr; Share &rarr; Publish to web</strong>.</li>
+      <li>Publish each tab <strong>one by one</strong> as <strong>Comma-separated values (.csv)</strong>: pick <code>prices</code> + <code>CSV</code> &rarr; copy link. Repeat for <code>offers</code> and <code>coaching</code>.</li>
+      <li>Paste those 3 CSV links into <code>SHEET_URLS</code> at the top of <code>script-v2.js</code> (or send them to your developer).</li>
+    </ol>
+
+    <div class="warn">
+      <strong>Privacy Rule &mdash; Nothing Private in This Sheet:</strong>
+      Anyone with the published link can read these 3 tabs. Never put customer names, phone numbers, payments, staff salaries, passwords, or private notes here. Only put public prices, offers, and batch timings.
+    </div>
+
+    <p class="foot">
+      <strong>Tip:</strong> Leave <code>end_date</code> blank for ongoing offers (like Happy Hours). Put a date like <code>2027-02-15</code> to auto-hide an offer after that day.
+    </p>
+  </main>
+</body>
+</html>

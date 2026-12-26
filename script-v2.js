@@ -1,3 +1,310 @@
+// ============================================================================
+// GOOGLE SHEETS LIVE CONFIG (Public non-private data ONLY)
+// Paste the published CSV link for each tab (File -> Share -> Publish to web -> CSV).
+// Leave blank or if a sheet fails to load, the built-in backup data stays visible.
+// ============================================================================
+const SHEET_URLS = {
+  prices: '',   // e.g. 'https://docs.google.com/spreadsheets/d/e/.../pub?gid=0&single=true&output=csv'
+  offers: '',   // e.g. 'https://docs.google.com/spreadsheets/d/e/.../pub?gid=1&single=true&output=csv'
+  coaching: '', // e.g. 'https://docs.google.com/spreadsheets/d/e/.../pub?gid=2&single=true&output=csv'
+};
+
+// Built-in backup offers (matches sheet-templates/offers.csv)
+const BACKUP_OFFERS = [
+  {
+    title: 'Happy Hours: Play 2 hrs get 1 free',
+    description: 'Mon–Fri, 11 AM–4 PM',
+    applies_to: 'Badminton, Pickleball, PS5, Semi-English & French snooker',
+    start_date: '2026-01-01',
+    end_date: '',
+    active: 'yes',
+  },
+  {
+    title: 'Launch offers on court slots & packs',
+    description: 'Badminton from ₹350/hr · Pickleball from ₹400/hr',
+    applies_to: 'Badminton & Pickleball',
+    start_date: '2026-01-01',
+    end_date: '',
+    active: 'yes',
+  },
+  {
+    title: 'Skating batch early spots',
+    description: 'First 5 at ₹2,000 · Next 10 at ₹2,200 (regular ₹2,500)',
+    applies_to: 'Skating (5–6 PM)',
+    start_date: '2026-01-01',
+    end_date: '',
+    active: 'yes',
+  },
+];
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+// RFC-4180 CSV parser (handles quoted commas, newlines, BOM)
+function parseCSV(text) {
+  const clean = text.replace(/^\uFEFF/, '');
+  const rows = [];
+  let row = [];
+  let field = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < clean.length; i++) {
+    const ch = clean[i];
+    if (inQuotes) {
+      if (ch === '"' && clean[i + 1] === '"') { field += '"'; i++; }
+      else if (ch === '"') inQuotes = false;
+      else field += ch;
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ',') {
+      row.push(field.trim());
+      field = '';
+    } else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && clean[i + 1] === '\n') i++;
+      row.push(field.trim());
+      if (row.some(cell => cell !== '')) rows.push(row);
+      row = [];
+      field = '';
+    } else {
+      field += ch;
+    }
+  }
+  row.push(field.trim());
+  if (row.some(cell => cell !== '')) rows.push(row);
+  if (rows.length < 2) return [];
+
+  const headers = rows[0].map(h => h.toLowerCase().trim().replace(/\s+/g, '_'));
+  return rows.slice(1).map(cols => {
+    const obj = {};
+    headers.forEach((h, idx) => { obj[h] = (cols[idx] ?? '').trim(); });
+    return obj;
+  });
+}
+
+function isRowActive(val) {
+  if (!val) return true;
+  return !['no', 'false', '0', 'off', 'hidden'].includes(String(val).trim().toLowerCase());
+}
+
+function localTodayIso() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function isValidIsoDate(s) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(s || '');
+}
+
+function formatShortDate(iso) {
+  if (!isValidIsoDate(iso)) return '';
+  const [y, m, d] = iso.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  return dt.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+}
+
+function isOfferLive(offer, todayIso) {
+  if (!isRowActive(offer.active)) return false;
+  if (!offer.title) return false;
+  if (isValidIsoDate(offer.start_date) && todayIso < offer.start_date) return false;
+  if (isValidIsoDate(offer.end_date) && todayIso > offer.end_date) return false;
+  return true;
+}
+
+function formatRupee(val) {
+  const s = String(val ?? '').trim();
+  if (!s) return '';
+  const digits = s.replace(/[₹,\s]/g, '');
+  if (/^\d+$/.test(digits)) return `₹${Number(digits).toLocaleString('en-IN')}`;
+  return s.startsWith('₹') ? s : `₹${s}`;
+}
+
+function renderPriceValue(regular, offer, badge, isGym) {
+  const reg = formatRupee(regular);
+  const off = formatRupee(offer);
+  const hasStrike = reg && off && reg !== off;
+  const strongCls = isGym && String(regular || '').toLowerCase().includes('annual') ? ' class="gym-accent"' : '';
+  let out = '';
+  if (hasStrike) out += `<del>${escapeHtml(reg)}</del> `;
+  if (off) out += `<strong${strongCls}>${escapeHtml(off)}</strong>`;
+  else if (reg) out += `<strong>${escapeHtml(reg)}</strong>`;
+  if (badge) out += ` <em class="launch-tag">${escapeHtml(badge)}</em>`;
+  return out;
+}
+
+function renderOffersStrip(offers) {
+  const section = document.getElementById('whats-on');
+  const container = document.getElementById('offers-list');
+  if (!section || !container) return;
+
+  const today = localTodayIso();
+  const live = offers.filter(o => isOfferLive(o, today));
+  if (!live.length) {
+    section.hidden = true;
+    container.innerHTML = '';
+    return;
+  }
+
+  section.hidden = false;
+  container.innerHTML = live.map(o => {
+    const endText = isValidIsoDate(o.end_date) ? `<span class="offer-end">Ends ${escapeHtml(formatShortDate(o.end_date))}</span>` : '';
+    const applies = o.applies_to ? `<span>${escapeHtml(o.applies_to)}</span>` : '';
+    return `
+      <article class="offer-card">
+        <h3 class="offer-title">${escapeHtml(o.title)}</h3>
+        ${o.description ? `<p class="offer-desc">${escapeHtml(o.description)}</p>` : ''}
+        ${(applies || endText) ? `<div class="offer-meta">${applies}${endText}</div>` : ''}
+      </article>
+    `;
+  }).join('');
+}
+
+function renderPricesFromRows(rows) {
+  const activeRows = rows.filter(r => isRowActive(r.active) && r.category && r.item);
+  if (!activeRows.length) return;
+
+  const byCat = {};
+  activeRows.forEach(r => {
+    const cat = r.category.toLowerCase().trim();
+    const grp = r.group || 'Rates';
+    byCat[cat] = byCat[cat] || {};
+    byCat[cat][grp] = byCat[cat][grp] || [];
+    byCat[cat][grp].push(r);
+  });
+
+  ['badminton', 'pickleball', 'snooker', 'gaming', 'gym'].forEach(cat => {
+    const panel = document.getElementById(`panel-${cat}`);
+    if (!panel || !byCat[cat]) return;
+    const colsEl = panel.querySelector('.price-columns');
+    if (!colsEl) return;
+
+    const isGym = cat === 'gym';
+    const headingCls = isGym ? ' class="gym-accent"' : '';
+    const groupsHtml = Object.entries(byCat[cat]).map(([groupName, items]) => `
+      <div class="price-group">
+        <h3${headingCls}>${escapeHtml(groupName)}</h3>
+        <ul class="price-list">
+          ${items.map(it => {
+            const noteHtml = it.note ? ` <small>${escapeHtml(it.note)}</small>` : '';
+            const priceHtml = renderPriceValue(it.regular_price, it.offer_price, it.badge, false);
+            return `<li><span>${escapeHtml(it.item)}${noteHtml}</span><span class="price-val">${priceHtml}</span></li>`;
+          }).join('')}
+        </ul>
+      </div>
+    `).join('');
+
+    if (isGym) {
+      colsEl.innerHTML = `${groupsHtml}
+        <div class="price-group">
+          <h3 class="gym-accent">Included Access</h3>
+          <ul class="feature-grid">
+            <li>Strength</li>
+            <li>Cardio</li>
+            <li>Yoga</li>
+            <li>Group classes</li>
+            <li>Showers</li>
+            <li>Changing rooms</li>
+          </ul>
+        </div>`;
+    } else {
+      colsEl.innerHTML = groupsHtml;
+    }
+  });
+}
+
+function renderCoachingFromRows(rows) {
+  const activeRows = rows.filter(r => isRowActive(r.active) && r.section && r.item);
+  if (!activeRows.length) return;
+
+  const bySec = {};
+  activeRows.forEach(r => {
+    const sec = r.section.toLowerCase().trim();
+    bySec[sec] = bySec[sec] || { meta: r, items: [] };
+    bySec[sec].items.push(r);
+  });
+
+  const panel = document.getElementById('panel-coaching');
+  if (panel) {
+    const colsEl = panel.querySelector('.price-columns');
+    if (colsEl) {
+      colsEl.innerHTML = Object.entries(bySec).map(([sec, data]) => {
+        const label = sec === 'badminton' ? 'Badminton Coaching' : sec === 'skating' ? 'Skating' : sec;
+        const headText = data.meta.coach_name ? `${label} · ${data.meta.coach_name}` : label;
+        const subMeta = [data.meta.credentials, data.meta.schedule].filter(Boolean).join(' · ');
+        return `
+          <div class="price-group">
+            <h3>${escapeHtml(headText)}</h3>
+            ${subMeta ? `<p class="price-note">${escapeHtml(subMeta)}</p>` : ''}
+            <ul class="price-list">
+              ${data.items.map(it => {
+                const noteHtml = it.note ? ` <small>${escapeHtml(it.note)}</small>` : '';
+                return `<li><span>${escapeHtml(it.item)}${noteHtml}</span><span class="price-val">${renderPriceValue(it.regular_price, it.offer_price, it.badge, false)}</span></li>`;
+              }).join('')}
+            </ul>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+}
+
+async function fetchSheetCSV(url, timeoutMs = 4500) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const sep = url.includes('?') ? '&' : '?';
+    const res = await fetch(`${url}${sep}_=${Date.now()}`, { signal: ctrl.signal, cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const text = await res.text();
+    if (/^\s*<!doctype html/i.test(text) || /^\s*<html/i.test(text)) {
+      throw new Error('Expected CSV, received HTML (publish the tab as CSV).');
+    }
+    return parseCSV(text);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function hydrateFromSheets() {
+  // Always paint backup offers immediately (zero flash, auto-hides expired offers)
+  renderOffersStrip(BACKUP_OFFERS);
+
+  if (SHEET_URLS.offers) {
+    try {
+      const rows = await fetchSheetCSV(SHEET_URLS.offers);
+      if (rows.length && 'title' in rows[0]) renderOffersStrip(rows);
+    } catch (err) {
+      console.info('[KRYDA] Using backup offers:', err.message);
+    }
+  }
+  if (SHEET_URLS.prices) {
+    try {
+      const rows = await fetchSheetCSV(SHEET_URLS.prices);
+      if (rows.length && 'category' in rows[0] && 'item' in rows[0]) renderPricesFromRows(rows);
+    } catch (err) {
+      console.info('[KRYDA] Using backup prices:', err.message);
+    }
+  }
+  if (SHEET_URLS.coaching) {
+    try {
+      const rows = await fetchSheetCSV(SHEET_URLS.coaching);
+      if (rows.length && 'section' in rows[0] && 'item' in rows[0]) renderCoachingFromRows(rows);
+    } catch (err) {
+      console.info('[KRYDA] Using backup coaching:', err.message);
+    }
+  }
+}
+
+hydrateFromSheets();
+
 // 16 real venue photos ONLY (poster/banner artwork excluded: 04_kryda_info_banner, 10_badminton_smash_easel, 11_gym_reps_poster)
 const PHOTOS = [
   { src: 'images/01_exterior_full_mural.webp', cat: 'outside', label: 'Outside', title: 'Building & sports mural', pos: 'center 48%', alt: 'Front building of KRYDA Arena and FT360 Fitness Club with the painted sports mural' },

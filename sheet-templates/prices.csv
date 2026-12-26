@@ -1,0 +1,38 @@
+category,group,item,note,regular_price,offer_price,badge,active
+badminton,Court Hours,1 hour,,400,350,Launch offer,yes
+badminton,Court Hours,3 hours,,1200,1000,Launch offer,yes
+badminton,Court Hours,5 hours,valid 7 days,2000,1500,Launch offer,yes
+badminton,Court Hours,10 hours,valid 7 days,4000,3000,Launch offer,yes
+badminton,Monthly Memberships,Individual · 1 month,,2200,1800,Launch offer,yes
+badminton,Monthly Memberships,Individual · 3 months,,6000,5000,Launch offer,yes
+badminton,Monthly Memberships,Full court · 1 month,,12000,9000,Launch offer,yes
+badminton,Monthly Memberships,Full court · 3 months,,32000,25000,Launch offer,yes
+pickleball,Court Hours,1 hour,,500,400,Launch offer,yes
+pickleball,Court Hours,3 hours,,1350,1100,Launch offer,yes
+pickleball,Court Hours,5 hours,valid 7 days,2250,1750,Launch offer,yes
+pickleball,Court Hours,10 hours,valid 7 days,4000,3000,Launch offer,yes
+pickleball,Monthly Memberships,Individual · 1 month,,2500,2000,Launch offer,yes
+pickleball,Monthly Memberships,Individual · 3 months,,6000,5000,Launch offer,yes
+pickleball,Monthly Memberships,Full court · 1 month,,12000,9000,Launch offer,yes
+pickleball,Monthly Memberships,Full court · 3 months,,32000,25000,Launch offer,yes
+snooker,Per Hour,English,,,200,,yes
+snooker,Per Hour,Semi-English,,,150,,yes
+snooker,Per Hour,French,,,150,,yes
+snooker,Hour Packages,English · 10h,valid 7 days,,1700,,yes
+snooker,Hour Packages,English · 20h,valid 15 days,,3200,,yes
+snooker,Hour Packages,English · 30h,valid 25 days,,4500,,yes
+snooker,Hour Packages,Semi-English · 10h,valid 7 days,,1300,,yes
+snooker,Hour Packages,Semi-English · 20h,valid 15 days,,2400,,yes
+snooker,Hour Packages,Semi-English · 30h,valid 25 days,,3300,,yes
+gaming,Per Hour (4 PS5s),PS5,,,150,,yes
+gaming,Per Hour (4 PS5s),Extra controller,,,50,,yes
+gaming,Per Hour (4 PS5s),Racing simulator,,,250,,yes
+gaming,Per Hour (4 PS5s),VR,,,250,,yes
+gaming,Hour Packages,10 hours,valid 7 days,,1200,,yes
+gaming,Hour Packages,20 hours,valid 15 days,,2200,,yes
+gaming,Hour Packages,30 hours,valid 30 days,,3000,,yes
+gym,FT360 Gym Memberships,1 month,,,1999,,yes
+gym,FT360 Gym Memberships,3 months,,,5499,,yes
+gym,FT360 Gym Memberships,6 months,,,9499,,yes
+gym,FT360 Gym Memberships,12 months,,,12999,,yes
+gym,FT360 Gym Memberships,Annual + 1 month personal training,,,14999,,yes
