@@ -492,7 +492,15 @@ p:last-child { margin-bottom: 0; }
   background: var(--gym-orange);
 }
 .gym-rate { font-size: 0.95rem; margin-bottom: 1.1rem; }
-.gym-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; }
+.btn[hidden] { display: none !important; }
+.gym-actions,
+.action-pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.9rem;
+  margin-top: 0.85rem;
+}
 
 /* Skating */
 .skating-layout { display: grid; gap: 1.75rem; align-items: center; }

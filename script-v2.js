@@ -1,4 +1,33 @@
 // ============================================================================
+// GAMEBILLER BOOKING LINKS
+// Paste your public GameBiller URL(s) below.
+// Any slot left empty ('') automatically hides "Book Now" and keeps WhatsApp "Enquire" only.
+// ============================================================================
+const GAMEBILLER_LINKS = {
+  header: '',     // Main booking portal URL for the header "Book Now" button
+  badminton: '',  // Badminton booking URL (or leave '' for WhatsApp only)
+  pickleball: '', // Pickleball booking URL (or leave '' for WhatsApp only)
+  snooker: '',    // Snooker booking URL (or leave '' for WhatsApp only)
+  gaming: '',     // Gaming booking URL (or leave '' for WhatsApp only)
+  gym: '',        // Gym booking URL (or leave '' for WhatsApp only)
+  skating: '',    // Skating booking URL (or leave '' for WhatsApp only)
+};
+
+function applyBookingLinks() {
+  document.querySelectorAll('[data-book-slot]').forEach(el => {
+    const slot = el.getAttribute('data-book-slot');
+    const url = (GAMEBILLER_LINKS[slot] || '').trim();
+    if (/^https?:\/\//i.test(url)) {
+      el.href = url;
+      el.hidden = false;
+    } else {
+      el.hidden = true;
+    }
+  });
+}
+applyBookingLinks();
+
+// ============================================================================
 // GOOGLE SHEETS LIVE CONFIG (Public non-private data ONLY)
 // Paste the published CSV link for each tab (File -> Share -> Publish to web -> CSV).
 // Leave blank or if a sheet fails to load, the built-in backup data stays visible.
